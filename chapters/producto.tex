@@ -55,7 +55,7 @@ La reversión se ejecuta mediante un comando del agente. La restitución de los 
 
 \subsection{Motor de \emph{scoring}}
 \label{sec:motor-scoring-producto}
-La API recibe cada evento y valida tanto su esquema como su ventana temporal, que admite eventos de hasta 90 días de antigüedad y hasta 5 minutos en el futuro. Para evitar el procesamiento redundante, los eventos duplicados recibidos dentro de un intervalo de 6 horas se descartan. Cada evento válido se evalúa con los detectores del camino por defecto. Isolation Forest analiza la actividad diaria del usuario a partir de ocho variables agregadas (sección~\ref{sec:if-variables}); su puntaje se calibra por cuantiles cuando el usuario cuenta con al menos tres días de historia. En paralelo, la detección de novedad registra los recursos que el usuario utiliza por primera vez (sección~\ref{sec:novedad-recurso}). El puntaje se integra con una línea base personal del usuario, actualizada de manera incremental mediante el algoritmo de Welford \parencite*{Welford1962}, cuya influencia aumenta a medida que se acumula historial. Sobre esta base, el sistema calcula el riesgo acumulado, que disminuye con una vida media de 3 días; el decaimiento se consolida al cierre de cada día y se aplica de forma provisional a los eventos del día en curso. El nivel de riesgo se determina según los umbrales vigentes, con una regla de piso que lo eleva a alto cuando Isolation Forest marca una anomalía o cuando la cantidad de recursos nuevos del día supera el cuantil poblacional. A partir del nivel, se selecciona la acción mediante el mapeo nivel\,$\rightarrow$\,acción, y se genera una explicación con hasta tres variables de Isolation Forest que presentan las mayores desviaciones respecto de la población de entrenamiento, siempre que superen una desviación estándar, y, cuando corresponde, con el recurso nuevo que activó la detección de novedad. Los caminos alternativos (perfil de Markov o versión 1 con LSTM) se seleccionan por configuración (sección~\ref{sec:caminos-alternativos}).
+La API recibe cada evento y valida tanto su esquema como su ventana temporal, que admite eventos de hasta 90 días de antigüedad y hasta 5 minutos en el futuro. Para evitar el procesamiento redundante, los eventos duplicados recibidos dentro de un intervalo de 6 horas se descartan. Cada evento válido se evalúa con los detectores del camino por defecto. Isolation Forest analiza la actividad diaria del usuario a partir de ocho variables agregadas (sección~\ref{sec:if-variables}); su puntaje se calibra por cuantiles cuando el usuario cuenta con al menos tres días de historia. En paralelo, la detección de novedad registra los recursos que el usuario utiliza por primera vez (sección~\ref{sec:novedad-recurso}). El puntaje se integra con una línea base personal del usuario, actualizada de manera incremental mediante el algoritmo de Welford \parencite*{Welford1962}, cuya influencia aumenta a medida que se acumula historial. Sobre esta base, el sistema calcula el riesgo acumulado, que disminuye con una vida media de 3 días; el decaimiento se consolida al cierre de cada día y se aplica de forma provisional a los eventos del día en curso. El nivel de riesgo se determina según los umbrales vigentes, con una regla de piso que lo eleva a alto cuando Isolation Forest marca una anomalía; la puerta de línea base propia lo baja a medio cuando el día no supera el volumen habitual del usuario, y el detector de exposición fija el mínimo alto. A partir del nivel, se selecciona la acción mediante el mapeo nivel\,$\rightarrow$\,acción, y se genera una explicación con hasta tres variables de Isolation Forest que presentan las mayores desviaciones respecto de la población de entrenamiento, siempre que superen una desviación estándar, y, cuando corresponde, con el recurso nuevo que activó la detección de novedad. Los caminos alternativos (perfil de Markov o versión 1 con LSTM) se seleccionan por configuración (sección~\ref{sec:caminos-alternativos}).
 
 Cuando el nivel asignado está configurado para notificar, la API envía un correo al administrador con el puntaje, el nivel y los eventos recientes del usuario, respetando un intervalo mínimo de 10 minutos por usuario. La redacción del correo puede asistirse con un modelo de lenguaje externo; si este no está disponible, se utiliza un texto predefinido (sección~\ref{sec:prompt-injection}).
 
@@ -98,7 +98,7 @@ Un usuario se da de alta automáticamente con su primer evento y permanece en pe
 
 \subsection{Control de acceso}
 \label{sec:control-acceso-producto}
-La API expone 34 \emph{endpoints}, agrupados en cuatro niveles de acceso que se resumen en la tabla~\ref{tab:niveles-acceso}. La credencial de cada agente y el \emph{token} de sesión del \emph{dashboard} se describen en la sección~\ref{sec:protocolos}.
+La API expone 36 \emph{endpoints}, agrupados en cuatro niveles de acceso que se resumen en la tabla~\ref{tab:niveles-acceso}. La credencial de cada agente y el \emph{token} de sesión del \emph{dashboard} se describen en la sección~\ref{sec:protocolos}.
 
 \begin{longtable}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{4.5cm}}
 	\caption{Niveles de acceso de la API}
@@ -113,9 +113,9 @@ La API expone 34 \emph{endpoints}, agrupados en cuatro niveles de acceso que se 
 	\endhead
 	Público & 4 & Estado del servicio, inicio y cierre de sesión. & Ninguna. \\
 	\hline
-	Consulta & 16 & Lecturas del \emph{dashboard}. & \emph{Token} de sesión de cualquier rol o clave fija de consulta. \\
+	Consulta & 17 & Lecturas del \emph{dashboard}. & \emph{Token} de sesión de cualquier rol o clave fija de consulta. \\
 	\hline
-	Administración & 12 & Cambios de configuración. & \emph{Token} de sesión con rol administrador o clave fija de administración. \\
+	Administración & 13 & Cambios de configuración. & \emph{Token} de sesión con rol administrador o clave fija de administración. \\
 	\hline
 	Agente & 2 & Envío de eventos y confirmación de acciones. & Clave individual del agente o clave fija de administración. \\
 	\hline
@@ -235,7 +235,7 @@ La tabla~\ref{tab:limitaciones-producto} reúne las limitaciones conocidas del p
 	\hline
 	Sin política de seguridad de contenido (CSP) en el \emph{dashboard} & El \emph{token} de sesión se guarda en el almacenamiento de sesión del navegador, por lo que un ataque de \emph{cross-site scripting} podría leerlo mientras dure la sesión. & Trabajo futuro: CSP en el proxy. El \emph{token} vence a las 8 horas y se invalida al cerrar la sesión; HSTS ya está activo en el proxy. \\
 	\hline
-	Sin límite de intentos en el inicio de sesión del panel & Un atacante con acceso al panel puede probar contraseñas sin restricción de frecuencia. & Trabajo futuro: límite de intentos por usuario y por dirección (sección~\ref{sec:trabajo-futuro}). \\
+	Límite de intentos solo por usuario en el inicio de sesión del panel & Tras 10 fallos seguidos de un usuario, su inicio de sesión se rechaza durante 900\,s; no hay límite por dirección. & Trabajo futuro: límite de intentos por dirección (sección~\ref{sec:trabajo-futuro}). \\
 	\hline
 	Microsoft Entra ID sin validación real & El proveedor está probado con solicitudes simuladas, sin acceso a un \emph{tenant} real. & Validación pendiente; Keycloak está validado contra un servidor real. \\
 	\hline
@@ -243,7 +243,7 @@ La tabla~\ref{tab:limitaciones-producto} reúne las limitaciones conocidas del p
 	\hline
 	\multicolumn{3}{l}{\textit{Operación}} \\
 	\hline
-	Latencia en la nube & Percentil 95 de 3\,110\,ms por evento (sección~\ref{sec:latencia-aws}). & Ubicar la API junto a los servicios de datos. \\
+	Latencia en la nube & Percentil 95 de 2\,770\,ms por evento (sección~\ref{sec:latencia-aws}). & Ubicar la API junto a los servicios de datos. \\
 	\hline
 	\texttt{eventos\_\allowbreak{}crudos} sin retención & La tabla crece sin límite. & Trabajo futuro: política de retención. \\
 	\hline

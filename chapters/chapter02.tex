@@ -286,7 +286,7 @@ La tabla~\ref{tab:comparacion-algoritmos} reúne los trabajos de esta subsecció
 	\hline
 	\textcite{Landauer2023Survey}: revisión sistemática & Múltiples conjuntos de registros & LSTM y \emph{autoencoders}, entre los más usados para anomalías secuenciales & Pocos trabajos centrados en el usuario & El diseño inicial siguió esa orientación; Isolation Forest se eligió por su bajo costo \parencite{Liu2008} \\
 	\hline
-	Proyecto propuesto: Isolation Forest + novedad de recurso & CLUE-LDS: 50\,522\,931 eventos reales de 920 usuarios (sección~\ref{sec:dataset}) & FPR en nivel alto: 1,81\,\% en DEV y 1,05\,\% en HOLDOUT (sección~\ref{sec:evaluacion-default}); sin \emph{recall} medible & Detección no medible; brecha de dominio: 53,66\,\% de días marcados en \emph{host} contra 4,13\,\% (sección~\ref{sec:revision-transferencia}) & Fila de referencia \\
+	Proyecto propuesto: Isolation Forest + novedad de recurso & CLUE-LDS: 50\,522\,931 eventos reales de 920 usuarios (sección~\ref{sec:dataset}) & FPR en nivel alto: 1,06\,\% en DEV y 1,05\,\% en HOLDOUT sin la puerta de línea base, el percentil con rango medio ni el detector de exposición (sección~\ref{sec:evaluacion-default}); sin \emph{recall} medible & Detección no medible; brecha de dominio: 53,66\,\% de días marcados en \emph{host} contra 4,13\,\% (sección~\ref{sec:revision-transferencia}) & Fila de referencia \\
 	\hline
 \end{longtable}
 }
